@@ -25,10 +25,7 @@ public static class ServiceCollectionExtensions
                     new ApiKeyCredential(apiKey),
                     new OpenAIClientOptions { Endpoint = apiBase })
                 .GetChatClient(deployment)
-                .AsIChatClient()
-                .AsBuilder()
-                .UseFunctionInvocation()
-                .Build());
+                .AsIChatClient());
     }
 
     public static IServiceCollection AddEmbeddingGenerator(this IServiceCollection services, IConfiguration config)
