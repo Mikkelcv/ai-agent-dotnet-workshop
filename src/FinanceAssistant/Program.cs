@@ -65,7 +65,8 @@ var systemPrompt = await File.ReadAllTextAsync(
     Path.Combine(AppContext.BaseDirectory, "Prompts", "SystemPrompt.md"));
 
 var store = new ConversationStore();
-var chatAgent = new ChatAgent(chatClient, chatOptions, store, systemPrompt);
+var reducer = new SummarizingHistoryReducer(chatClient);
+var chatAgent = new ChatAgent(chatClient, chatOptions, store, systemPrompt, reducer);
 
 Console.WriteLine("Finance assistant. Type a message, or 'exit' to quit.");
 
@@ -78,6 +79,7 @@ while (true)
         break;
     }
 
+    Console.WriteLine($"[memory] {store.Messages.Count} messages in history");
     var reply = await chatAgent.RunTurnAsync(input);
     Console.WriteLine(reply);
 }
