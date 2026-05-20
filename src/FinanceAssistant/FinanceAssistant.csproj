@@ -8,6 +8,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <RootNamespace>FinanceAssistant</RootNamespace>
     <UserSecretsId>finance-assistant-workshop</UserSecretsId>
+    <NoWarn>$(NoWarn);MAAIW001</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -23,10 +24,11 @@
     <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="10.5.2" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.7" />
     <PackageReference Include="Microsoft.Agents.AI" Version="1.6.1" />
+    <PackageReference Include="Microsoft.Agents.AI.Workflows" Version="1.6.1" />
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="Prompts\SystemPrompt.md">
+    <None Update="Prompts\*.md">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Include="..\..\scaffolding\transactions.csv" Link="scaffolding\transactions.csv">

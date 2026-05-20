@@ -8,12 +8,12 @@ Where the exercises in [`../exercises/`](../exercises/) are hands-on, individual
 
 | File | What it does | Builds on |
 | --- | --- | --- |
-| [`d1-01-migrate-to-agent-framework.md`](d1-01-migrate-to-agent-framework.md) | Replaces the hand-written `ChatAgent` loop and `ConversationStore` with `Microsoft.Agents.AI.ChatClientAgent` and `AgentThread`. Same tools, same chat client, roughly half the code. | `end-of-pillar-6` |
-| [`d2-01-multi-agent-handoff.md`](d2-01-multi-agent-handoff.md) | Splits the single agent into a `DataAnalyst` and a `MoneyCoach` and wires them with MAF's handoff orchestration. Two specialists share a conversation through declarative handoff rules. | D1.01 |
+| [`d1-01-migrate-to-agent-framework.md`](d1-01-migrate-to-agent-framework.md) | Replaces the hand-written `ChatAgent` loop and `ConversationStore` with `Microsoft.Agents.AI.ChatClientAgent` and `AgentSession`. Same tools, same chat client, roughly half the code. | `end-of-pillar-6` |
+| [`d1-02-multi-agent-handoff.md`](d1-02-multi-agent-handoff.md) | Splits the single agent into a `DataAnalyst` and a `MoneyCoach` and wires them with MAF's handoff orchestration. Two specialists share a conversation through declarative handoff rules. | D1.01 |
 
 ## Reading order
 
-D1 first, then D2. D1 introduces the MAF abstractions (`AIAgent`, `AgentThread`, `CreateAIAgent`); D2 uses them to build a workflow. The two demos together replace the closing 15-minute MAF graduation lecture from Pillar 6 with a deeper hands-on walkthrough.
+D1.01 first, then D1.02. D1.01 introduces the MAF abstractions (`AIAgent`, `AgentSession`, the `ChatClientAgent` constructor); D1.02 uses them to build a handoff workflow. The two demos together replace the closing 15-minute MAF graduation lecture from Pillar 6 with a deeper hands-on walkthrough.
 
 ## What's deliberately out of scope
 
