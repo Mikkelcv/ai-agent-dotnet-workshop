@@ -51,6 +51,8 @@ var convertCurrency = new ConvertCurrencyTool();
 var getTransactions = new GetTransactionsTool();
 var searchTransactions = new SearchTransactionsTool(embedder);
 var transferFunds = new TransferFundsTool();
+var importStatement = new ImportStatementTool();
+var analyzeExpenses = new AnalyzeExpensesTool();
 
 var chatOptions = new ChatOptions
 {
@@ -59,6 +61,8 @@ var chatOptions = new ChatOptions
         AIFunctionFactory.Create(convertCurrency.Convert),
         AIFunctionFactory.Create(getTransactions.GetTransactions),
         AIFunctionFactory.Create(searchTransactions.SearchTransactions),
+        AIFunctionFactory.Create(importStatement.ImportStatement),
+        AIFunctionFactory.Create(analyzeExpenses.AnalyzeExpenses),
         new ApprovalRequiredAIFunction(AIFunctionFactory.Create(transferFunds.Transfer))
     ]
 };
