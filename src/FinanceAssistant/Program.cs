@@ -50,6 +50,8 @@ var convertCurrency = new ConvertCurrencyTool();
 var timeLookup = new GetCurrentTimeTool();
 var getTransactions = new GetTransactionsTool();
 var searchTransactions = new SearchTransactionsTool(embedder);
+var importStatement = new ImportStatementTool();
+var analyzeExpenses = new AnalyzeExpensesTool();
 
 var chatOptions = new ChatOptions
 {
@@ -57,7 +59,9 @@ var chatOptions = new ChatOptions
         AIFunctionFactory.Create(convertCurrency.Convert),
         AIFunctionFactory.Create(timeLookup.GetUtcNow),
         AIFunctionFactory.Create(getTransactions.GetTransactions),
-        AIFunctionFactory.Create(searchTransactions.SearchTransactions)
+        AIFunctionFactory.Create(searchTransactions.SearchTransactions),
+        AIFunctionFactory.Create(importStatement.ImportStatement),
+        AIFunctionFactory.Create(analyzeExpenses.AnalyzeExpenses)
     ]
 };
 
