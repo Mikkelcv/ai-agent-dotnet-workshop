@@ -1,4 +1,3 @@
-using System.Text.Json;
 using FinanceAssistant;
 using FinanceAssistant.Data;
 using FinanceAssistant.Tools;
@@ -62,6 +61,8 @@ var chatOptions = new ChatOptions
     ]
 };
 
+var chatAgent = new ChatAgent(chatClient, chatOptions);
+
 var systemPrompt = await File.ReadAllTextAsync(
     Path.Combine(AppContext.BaseDirectory, "Prompts", "SystemPrompt.md"));
 
@@ -82,12 +83,17 @@ while (true)
         new(ChatRole.User, input)
     };
 
+    var reply = await chatAgent.RunTurnAsync(messages);
+    Console.WriteLine(reply);
+
+    /*
     var response = await chatClient.GetResponseAsync(messages, chatOptions);
     Console.WriteLine(response.Text);
 
     var json = JsonSerializer.Serialize(response, new JsonSerializerOptions { WriteIndented = true });
     Console.WriteLine("Full response:");
     Console.WriteLine(json);
+    */
 }
 
 return 0;
