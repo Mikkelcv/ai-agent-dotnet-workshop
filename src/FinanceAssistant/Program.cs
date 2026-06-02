@@ -1,5 +1,6 @@
 using FinanceAssistant;
 using FinanceAssistant.Data;
+using FinanceAssistant.Memory;
 using FinanceAssistant.Tools;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
@@ -46,12 +47,16 @@ await using (var db = new FinanceDbContext())
     }
 }
 
+var store = new ConversationStore();
+
 var convertCurrency = new ConvertCurrencyTool();
 var timeLookup = new GetCurrentTimeTool();
 var getTransactions = new GetTransactionsTool();
 var searchTransactions = new SearchTransactionsTool(embedder);
 var importStatement = new ImportStatementTool();
 var analyzeExpenses = new AnalyzeExpensesTool();
+var newSession = new NewSessionTool(store);
+var transferFunds = new TransferFundsTool();
 
 var chatOptions = new ChatOptions
 {
@@ -61,14 +66,17 @@ var chatOptions = new ChatOptions
         AIFunctionFactory.Create(getTransactions.GetTransactions),
         AIFunctionFactory.Create(searchTransactions.SearchTransactions),
         AIFunctionFactory.Create(importStatement.ImportStatement),
-        AIFunctionFactory.Create(analyzeExpenses.AnalyzeExpenses)
+        AIFunctionFactory.Create(analyzeExpenses.AnalyzeExpenses),
+        new ApprovalRequiredAIFunction(AIFunctionFactory.Create(transferFunds.Transfer))
+        // AIFunctionFactory.Create(newSession.CreateNewSession)
     ]
 };
 
-var chatAgent = new ChatAgent(chatClient, chatOptions);
-
 var systemPrompt = await File.ReadAllTextAsync(
     Path.Combine(AppContext.BaseDirectory, "Prompts", "SystemPrompt.md"));
+
+var reducer = new SummarizingHistoryReducer(chatClient);
+var chatAgent = new ChatAgent(chatClient, chatOptions, store, systemPrompt, reducer);
 
 Console.WriteLine("Finance assistant. Type a message, or 'exit' to quit.");
 
@@ -81,13 +89,7 @@ while (true)
         break;
     }
 
-    var messages = new List<ChatMessage>
-    {
-        new(ChatRole.System, systemPrompt),
-        new(ChatRole.User, input)
-    };
-
-    var reply = await chatAgent.RunTurnAsync(messages);
+    var reply = await chatAgent.RunTurnAsync(input);
     Console.WriteLine(reply);
 
     /*

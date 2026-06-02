@@ -1,3 +1,4 @@
+using FinanceAssistant.Memory;
 using Microsoft.Extensions.AI;
 
 namespace FinanceAssistant;
@@ -6,27 +7,47 @@ public class ChatAgent
 {
     private readonly IChatClient _chatClient;
     private readonly ChatOptions _options;
+    private readonly ConversationStore _store;
     private readonly int _maxIterations;
+    private readonly SummarizingHistoryReducer? _reducer;
 
-    public ChatAgent(IChatClient chatClient, ChatOptions options, int maxIterations = 8)
+    public ChatAgent(
+        IChatClient chatClient,
+        ChatOptions options,
+        ConversationStore store,
+        string systemPrompt,
+        SummarizingHistoryReducer? reducer = null,
+        int maxIterations = 8)
     {
         _chatClient = chatClient;
         _options = options;
+        _store = store;
         _maxIterations = maxIterations;
+        _reducer = reducer;
+        _store.AppendSystemMessage(systemPrompt); // existing line from P4.01, stays
     }
 
-    public async Task<string> RunTurnAsync(IList<ChatMessage> messages, CancellationToken ct = default)
+    // public async Task<string> RunTurnAsync(IList<ChatMessage> messages, CancellationToken ct = default)
+    public async Task<string> RunTurnAsync(string input, CancellationToken ct = default)
     {
+        _store.AppendUserMessage(input);
+
+        if (_reducer is not null)
+        {
+            await _reducer.TryReduceAsync(_store, ct);
+        }
+
         for (var iteration = 1; iteration <= _maxIterations; iteration++)
         {
-            var response = await _chatClient.GetResponseAsync(messages, _options, ct);
+            var response = await _chatClient.GetResponseAsync(_store.Messages, _options, ct);
 
             // The response carries the assistant's reply (which may include tool-call requests).
             // Append it to history so the tool-result messages we add below pair correctly with
             // the model's call requests on the next GetResponseAsync.
             foreach (var responseMessage in response.Messages)
             {
-                messages.Add(responseMessage);
+                // messages.Add(responseMessage);
+                _store.AppendResponseMessages(response.Messages);
             }
 
             // The model is done if it didn't ask for tool calls.
@@ -51,38 +72,70 @@ public class ChatAgent
                     .OfType<AIFunction>()
                     .FirstOrDefault(f => f.Name == call.Name);
 
-                AIContent resultContent;
                 if (function is null)
                 {
-                    resultContent = new FunctionResultContent(call.CallId, $"Tool '{call.Name}' is not registered.");
-                }
-                else
-                {
-                    try
-                    {
-                        var result = await function.InvokeAsync(new AIFunctionArguments(call.Arguments), ct);
-                        resultContent = new FunctionResultContent(call.CallId, result);
-                    }
-                    catch (Exception ex)
-                    {
-                        // Tool threw something the model didn't handle (or we didn't wrap at the tool boundary).
-                        // Hand the model a structured error so it can recover or apologise.
-                        resultContent = new FunctionResultContent(call.CallId, $"Tool error: {ex.Message}");
-                    }
+                    _store.AppendToolResult(new FunctionResultContent(
+                        call.CallId,
+                        $"Tool '{call.Name}' is not registered."));
+                    continue;
                 }
 
-                // Console.WriteLine($"[agent] iteration {iteration}: called: {toolNames} with {System.Text.Json.JsonSerializer.Serialize(toolCalls.Select(c => c.Arguments))} - Result: {resultContent.ToString()}");
-                messages.Add(new ChatMessage(ChatRole.Tool, [resultContent]));
+                if (function is ApprovalRequiredAIFunction && !ConfirmInteractive(call))
+                {
+                    _store.AppendToolResult(new FunctionResultContent(
+                        call.CallId,
+                        new
+                        {
+                            error = "user_declined",
+                            message = "The user did not confirm the action. Do not retry without explicit user permission."
+                        }));
+                    continue;
+                }
+
+                AIContent resultContent;
+                try
+                {
+                    var result = await function.InvokeAsync(new AIFunctionArguments(call.Arguments), ct);
+                    resultContent = new FunctionResultContent(call.CallId, result);
+                }
+                catch (Exception ex)
+                {
+                    // Tool threw something the model didn't handle (or we didn't wrap at the tool boundary).
+                    // Hand the model a structured error so it can recover or apologise.
+                    resultContent = new FunctionResultContent(call.CallId, $"Tool error: {ex.Message}");
+                }
+
+                _store.AppendToolResult(resultContent);
             }
         }
 
         // Hit the iteration cap. The model is probably stuck in a tool-call loop.
         // Return whatever the last assistant text was, or a fallback message.
         Console.Error.WriteLine($"[agent] iteration cap of {_maxIterations} hit. The agent looped on tool calls without producing a final answer.");
-        var lastAssistantText = messages
+
+        // var lastAssistantText = messages
+        //     .Where(m => m.Role == ChatRole.Assistant)
+        //     .Select(m => m.Text)
+        //     .LastOrDefault(t => !string.IsNullOrWhiteSpace(t));
+
+        var lastAssistantText = _store.Messages
             .Where(m => m.Role == ChatRole.Assistant)
             .Select(m => m.Text)
             .LastOrDefault(t => !string.IsNullOrWhiteSpace(t));
+
         return lastAssistantText ?? "(no final answer, iteration cap reached)";
+    }
+
+    private static bool ConfirmInteractive(FunctionCallContent call)
+    {
+        var argsPretty = call.Arguments is { Count: > 0 }
+            ? string.Join(", ", call.Arguments.Select(kv => $"{kv.Key}={kv.Value}"))
+            : "(no arguments)";
+
+        Console.WriteLine($"[agent] '{call.Name}' requires confirmation.");
+        Console.WriteLine($"        Arguments: {argsPretty}");
+        Console.Write($"        Type 'yes' to proceed: ");
+        var answer = Console.ReadLine()?.Trim();
+        return string.Equals(answer, "yes", StringComparison.OrdinalIgnoreCase);
     }
 }
